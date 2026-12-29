@@ -90,7 +90,11 @@ function observe(row: Row) {
   };
 }
 type Observation = ReturnType<typeof observe>;
-type Point = Observation & { status: 'accepted'; sources: Row[]; delta: string | null };
+type Point = Observation & {
+  status: 'accepted';
+  sources: (Row & { conversion: string | null })[];
+  delta: string | null;
+};
 
 function group<T>(rows: T[], key: (r: T) => string) {
   const groups = new Map<string, T[]>();
@@ -127,7 +131,12 @@ export function compare(rows: Row[]) {
         review.push({ ...o, reasons, status: 'review' });
       }
     } else {
-      points.push({ ...first, status: 'accepted', sources: sample.map((o) => o.row), delta: null });
+      points.push({
+        ...first,
+        status: 'accepted',
+        sources: sample.map((o) => ({ ...o.row, conversion: o.conversion })),
+        delta: null,
+      });
     }
   }
   points.sort((a, b) => a.collected.localeCompare(b.collected) || a.sampleId.localeCompare(b.sampleId));

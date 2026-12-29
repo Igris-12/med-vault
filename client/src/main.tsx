@@ -5,7 +5,7 @@ import { auth, googleProvider } from './config/firebase';
 import LabApp from './labs/LabApp';
 import './labs/labs.css';
 
-function Main() {
+export function Main() {
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState(false);
   useEffect(() => onAuthStateChanged(auth, setUser), []);

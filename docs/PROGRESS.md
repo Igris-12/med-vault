@@ -65,14 +65,21 @@ PDF bytes → positioned words → overlapping lines → header intervals → so
   Independent same-day draws remain separate and interrupt delta calculation.
   A day is the finest supported collection precision.
 
-## Checks and next step
+## Milestone 1 checks
 
 13 tests passed, none skipped. The server build and lab/test type check passed.
 From the repository root, `cd client && npm run build` remains blocked by existing
 errors in `src/api/records.ts` (unused getAuthToken and undefined USE_MOCK_DATA)
 and `src/main.tsx` (unsupported SocketProvider userId prop).
 
-Milestone 2 will narrow routes and jobs, persist processing with restart tests,
-and connect private evidence viewing, review and the timeline. The existing
-upload path and legacy data remain unchanged. Provider migration is deferred
-to Milestone 3.
+## Milestones 2–4
+
+The active client and API now use the lab workflow. The build errors above
+were resolved while parking the legacy entry points. MongoDB recovery,
+private evidence access, review replay and optional mapping are covered by
+integration and contract tests. The frozen layout benchmark ran twice with
+identical counts. See [results, limitations and commands](RESULTS.md).
+
+Next validation work should use independently supplied layouts and varied
+histories, test real sign-in and measure review effort before enabling remote
+mapping. Keep the default offline processing path.

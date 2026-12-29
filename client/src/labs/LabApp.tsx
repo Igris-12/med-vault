@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import release from '../../../server/src/release.json';
 import { Files, Upload, ListChecks, ChartLine, LogOut } from 'lucide-react';
@@ -48,7 +48,7 @@ type Observation = {
   ruleVersion: string;
   delta: string | null;
   reasons: string[];
-  sources: Row[];
+  sources?: (Row & { conversion: string | null })[];
 };
 type Library = {
   mapperEnabled: boolean;
@@ -73,7 +73,7 @@ const download = (blob: Blob, name: string) => {
 export default function LabApp({ user, logout }: { user: User; logout: () => void }) {
   const [view, setView] = useState(active);
   const [data, setData] = useState<Library>();
-  const [selected, select] = useState('');
+  const [selected, select] = useState<string>(history.state?.rowId ?? '');
   const [error, fail] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -91,16 +91,27 @@ export default function LabApp({ user, logout }: { user: User; logout: () => voi
     },
     [user],
   );
-  const reload = useCallback(async () => {
-    const response = await request('');
-    setData(await response.json());
+  const loadId = useRef(0);
+  const reload = useCallback(() => {
+    const id = ++loadId.current;
+    return request('')
+      .then((response) => response.json())
+      .then((next) => {
+        if (id === loadId.current) setData(next);
+      });
   }, [request]);
   const reportError = (err: Error) => fail(err.message);
   useEffect(() => {
-    reload().catch(reportError);
-    const back = () => setView(active());
+    const initial = window.setTimeout(() => reload().catch(reportError), 0);
+    const back = () => {
+      select(history.state?.rowId ?? '');
+      setView(active());
+    };
     window.addEventListener('popstate', back);
-    return () => window.removeEventListener('popstate', back);
+    return () => {
+      clearTimeout(initial);
+      window.removeEventListener('popstate', back);
+    };
   }, [reload]);
   useEffect(() => {
     if (data?.reports.some((r) => ['running', 'queued'].includes(r.state))) {
@@ -109,7 +120,7 @@ export default function LabApp({ user, logout }: { user: User; logout: () => voi
     }
   }, [data, reload]);
   function go(name: string, id = '') {
-    history.pushState({}, '', '/' + name.toLowerCase());
+    history.pushState({ rowId: id }, '', '/' + name.toLowerCase());
     select(id);
     setView(name);
     fail('');
@@ -281,7 +292,7 @@ export default function LabApp({ user, logout }: { user: User; logout: () => voi
           <>
             <div className="queue">
               {data.review.map((o) => (
-                <button key={o.row.sourceRowId} onClick={() => select(o.row.sourceRowId)}>
+                <button key={o.row.sourceRowId} onClick={() => go('Review', o.row.sourceRowId)}>
                   {o.row.label} · {o.reasons.join(', ')}
                 </button>
               ))}
@@ -368,7 +379,7 @@ function Timeline({ points, open }: { points: Observation[]; open: (id: string) 
                 {p.value} {p.unit}
               </b>
               <span>Δ {p.delta === null ? '—' : (Number(p.delta) > 0 ? '+' : '') + p.delta}</span>
-              {p.sources.map((s, i) => (
+              {p.sources?.map((s, i) => (
                 <button className="secondary" key={s.sourceRowId} onClick={() => open(s.sourceRowId)}>
                   Source {i + 1} · p. {s.page}
                 </button>
@@ -486,7 +497,9 @@ function Evidence({
         {observation && (
           <p>
             {observation.reasons.join(', ') || [observation.value, observation.unit].join(' ')} ·{' '}
-            {observation.conversion} · {observation.ruleVersion}
+            {observation.sources?.find((s) => s.sourceRowId === row.sourceRowId)?.conversion ??
+              observation.conversion}{' '}
+            · {observation.ruleVersion}
           </p>
         )}
         {entry.rejected && <p>Rejected</p>}

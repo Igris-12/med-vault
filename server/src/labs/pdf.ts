@@ -131,7 +131,7 @@ function table(source: Source, tokens: Token[], out: Extraction) {
   }
 }
 
-// Offline CLI boundary. Poppler applies page rotation and returns top-left display coordinates.
+// Synchronous extraction runs in the isolated worker or offline CLI. Poppler applies page rotation and returns top-left display coordinates.
 export function extract(ownerId: string, documentId: string, bytes: Buffer): Extraction {
   if (!ownerId.trim() || !documentId.trim()) throw new Error('Missing source identity');
   const digest = createHash('sha256').update(bytes).digest('hex');
@@ -145,6 +145,10 @@ export function extract(ownerId: string, documentId: string, bytes: Buffer): Ext
   });
   if (pdf.error?.message.includes('ENOENT'))
     throw new Error('Install Poppler pdftotext with TSV support');
+  if (pdf.status !== 0 || pdf.error) {
+    out.unsupported.push({ ...source, page: 0, reason: 'pdf-extraction-failed' });
+    return out;
+  }
   const pages = new Map<number, Token[]>();
   for (const line of pdf.stdout?.split('\n') ?? []) {
     const fields = line.split('\t');
@@ -159,11 +163,20 @@ export function extract(ownerId: string, documentId: string, bytes: Buffer): Ext
       box: [x, y, x + w, y + h].map((v) => Number(v.toFixed(2))) as Box,
     });
   }
-  if (pdf.status !== 0 || !pages.size) {
+  if (!pages.size) {
     out.unsupported.push({ ...source, page: 0, reason: 'pdf-extraction-failed' });
     return out;
   }
-  for (const [page, tokens] of pages) table({ ...source, page }, tokens, out);
+  for (const [page, tokens] of pages) {
+    if (
+      tokens.length > 2500 ||
+      tokens.some(
+        (t) => t.text.length > 256 || t.box.some((v) => !Number.isFinite(v) || v < 0 || v > 2000),
+      )
+    )
+      out.unsupported.push({ ...source, page, reason: 'unsupported-geometry' });
+    else table({ ...source, page }, tokens, out);
+  }
   if (!out.rows.length && !out.unsupported.length)
     out.unsupported.push({ ...source, page: 1, reason: 'no-table' });
   return out;

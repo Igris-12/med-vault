@@ -134,6 +134,10 @@ test('same draw with equal converted results retains evidence, conflicts quarant
   const merged = compare([feb, ...same.rows]);
   assert.equal(merged.points.length, 1);
   assert.equal(merged.points[0].sources.length, 2);
+  assert.deepEqual(
+    merged.points[0].sources.map((s) => s.conversion),
+    ['divide by 10', 'identity'],
+  );
   const conflict = compare([feb, ...(await parse(draw)).rows]);
   assert.deepEqual(conflict.points, []);
   assert.deepEqual(
