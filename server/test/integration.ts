@@ -13,10 +13,20 @@ test('private upload, lease recovery, publication, review replay and legacy isol
   });
   const db = client.db('lab_test_' + randomUUID());
   const store = new LabStore(db);
-  const server = appFor(store, async (token) => {
-    if (token === 'a' || token === 'b') return token;
-    throw Error();
-  }).listen(0, '127.0.0.1');
+  let calls = 0;
+  const server = appFor(
+    store,
+    async (token) => {
+      if (token === 'a' || token === 'b') return token;
+      throw Error();
+    },
+    {
+      async map() {
+        calls++;
+        return null;
+      },
+    },
+  ).listen(0, '127.0.0.1');
   t.after(async () => {
     server.close();
     await db.dropDatabase();
@@ -59,6 +69,18 @@ test('private upload, lease recovery, publication, review replay and legacy isol
   assert.equal(before.points.length, 3);
   assert.equal(before.review.length, 1);
   const row = before.review[0].row;
+  const ask = (owner: string, consent: boolean) =>
+    request('/' + digest + '/suggest/0', owner, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ consent }),
+    });
+  assert.equal((await ask('a', false)).status, 403);
+  assert.equal((await ask('b', true)).status, 404);
+  assert.equal(calls, 0);
+  assert.equal((await ask('a', true)).status, 200);
+  assert.equal(calls, 1);
+  assert.deepEqual((await store.view('a')).review, before.review);
   assert.equal((await request('/' + digest + '/file', 'b')).status, 404);
   assert.equal((await request('/' + digest + '/crop/0', 'b')).status, 404);
   assert.equal((await request('/' + digest + '/crop/0')).headers.get('content-type'), 'image/png');

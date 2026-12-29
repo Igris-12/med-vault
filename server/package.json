@@ -4,9 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch src/boot.ts",
+    "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/boot.js",
+    "start": "node dist/index.js",
     "test": "tsx --test test/*.test.ts",
     "labs": "tsx src/labs/demo.ts",
     "labs:fixtures": "tsx test/generate.ts",

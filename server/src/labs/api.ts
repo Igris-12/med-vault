@@ -1,3 +1,5 @@
+import { suggest, disabled, type RowMapper } from '../ai/mapper.js';
+import { configured } from '../ai/openai.js';
 import express from 'express';
 import multer from 'multer';
 import cors from 'cors';
@@ -36,7 +38,11 @@ function crop(bytes: Uint8Array, row: Row) {
   });
 }
 
-export function appFor(store: LabStore, verify: (token: string) => Promise<string>) {
+export function appFor(
+  store: LabStore,
+  verify: (token: string) => Promise<string>,
+  mapper: RowMapper = configured(),
+) {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
@@ -57,7 +63,29 @@ export function appFor(store: LabStore, verify: (token: string) => Promise<strin
     next();
   });
   api.use(express.json({ limit: '12kb' }));
-  api.get('/', async (_req, res) => res.json(await store.view(res.locals.owner)));
+  api.get('/', async (_req, res) =>
+    res.json({ ...(await store.view(res.locals.owner)), mapperEnabled: mapper !== disabled }),
+  );
+  api.post('/:digest/suggest/:index', async (req, res) => {
+    if (req.body?.consent !== true || mapper === disabled)
+      throw new Problem(403, 'Mapping disabled or consent missing');
+    const job = await store.get(res.locals.owner, req.params.digest);
+    const row = job.extraction?.rows[Number(req.params.index)];
+    if (!row) throw new Problem(404, 'Row unavailable');
+    try {
+      res.json({ proposal: await suggest(row, mapper) });
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : '';
+      throw new Problem(
+        502,
+        /^(Mapper (timeout|unavailable|HTTP [0-9]{3})|Invalid token mapping|Incompatible mapper response)$/.test(
+          reason,
+        )
+          ? reason
+          : 'Mapping failed',
+      );
+    }
+  });
   api.get('/export', async (_req, res) =>
     res.attachment('labs.json').json(await store.view(res.locals.owner)),
   );

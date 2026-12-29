@@ -51,6 +51,7 @@ type Observation = {
   sources: Row[];
 };
 type Library = {
+  mapperEnabled: boolean;
   reports: Report[];
   points: Observation[];
   review: Observation[];
@@ -287,6 +288,7 @@ export default function LabApp({ user, logout }: { user: User; logout: () => voi
             </div>
             {target ? (
               <Evidence
+                mapperEnabled={data.mapperEnabled}
                 key={selected + ':' + target.report.revision}
                 {...target}
                 request={request}
@@ -380,6 +382,7 @@ function Timeline({ points, open }: { points: Observation[]; open: (id: string) 
 }
 
 function Evidence({
+  mapperEnabled,
   entry,
   index,
   report,
@@ -388,6 +391,7 @@ function Evidence({
   reload,
   error,
 }: {
+  mapperEnabled: boolean;
   entry: Entry;
   index: number;
   report: Report;
@@ -486,6 +490,41 @@ function Evidence({
           </p>
         )}
         {entry.rejected && <p>Rejected</p>}
+        {mapperEnabled && observation?.reasons.length ? (
+          <details>
+            <summary>Optional mapping suggestion</summary>
+            <p>
+              This sends the row's label, result, unit and column headings to the configured model. Check
+              the suggestion against the original. It cannot change this record.
+            </p>
+            <button
+              disabled={busy}
+              onClick={async () => {
+                pending(true);
+                try {
+                  const { proposal } = await (
+                    await request(path + '/suggest/' + index, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ consent: true }),
+                    })
+                  ).json();
+                  note(
+                    proposal
+                      ? 'Pending review · ' + [proposal.label, proposal.result, proposal.unit].join(' ')
+                      : 'No suggestion',
+                  );
+                } catch (e) {
+                  error(e as Error);
+                } finally {
+                  pending(false);
+                }
+              }}
+            >
+              Allow once and suggest
+            </button>
+          </details>
+        ) : null}
         <h3>Review history</h3>
         {entry.history.map((h) => (
           <details key={h.prior}>

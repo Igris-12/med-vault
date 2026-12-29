@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import DocumentModel from '../models/Document.js';
 import PrescriptionModel from '../models/Prescription.js';
-import { io } from '../index.js';
+import { io } from '../legacy.js';
 import { extractDocumentQueued, generateEmbedding, checkInteractions } from '../services/geminiService.js';
 import { uploadBufferToCloudinary } from '../services/cloudinaryService.js';
 

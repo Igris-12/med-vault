@@ -3,7 +3,7 @@ import UserModel from '../models/User.js';
 import PrescriptionModel from '../models/Prescription.js';
 import ReminderModel from '../models/Reminder.js';
 import { sendWhatsAppMessage } from './whatsappService.js';
-import { io } from '../index.js';
+import { io } from '../legacy.js';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 function todayAt(h: number, m: number): Date {
