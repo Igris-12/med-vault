@@ -1,0 +1,6 @@
+[
+  {"file":"jan.pdf","page":1,"sample":"S01","collected":"2026-01-03","specimen":"whole blood","label":"Hb","result":"13.2","unit":"g/dL","range":"12-16","test":"hemoglobin","comparator":"=","canonical":"13.2","canonicalUnit":"g/dL","delta":null,"status":"accepted","reasons":[]},
+  {"file":"feb.pdf","page":2,"sample":"S02","collected":"2026-02-11","specimen":"whole blood","label":"Hemoglobin","result":"132","unit":"g/L","range":"120-160","test":"hemoglobin","comparator":"=","canonical":"13.2","canonicalUnit":"g/dL","delta":"0","status":"accepted","reasons":[]},
+  {"file":"mar.pdf","page":1,"sample":"S03","collected":"2026-03-14","specimen":"whole blood","label":"HGB","result":"13.5","unit":"g/dL","range":"12-16","test":"hemoglobin","comparator":"=","canonical":"13.5","canonicalUnit":"g/dL","delta":"0.3","status":"accepted","reasons":[]},
+  {"file":"apr.pdf","page":1,"sample":"S04","collected":"2026-04-09","specimen":"whole blood","label":"Hb","result":"134","unit":"","range":"120-160","test":"hemoglobin","comparator":"=","canonical":null,"canonicalUnit":null,"delta":null,"status":"review","reasons":["missing-unit"]}
+]
