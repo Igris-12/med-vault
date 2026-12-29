@@ -62,7 +62,10 @@ function observe(row: Row) {
   )
     reasons.push('invalid-collection-date');
 
-  const match = /^(<=|>=|<|>|=|≤|≥)?\s*(\d{1,12}(?:\.\d{1,8})?)$/.exec(row.result.trim());
+  const match = /^(<=|>=|<|>|=|≤|≥)?\s*(\d{1,12}(?:\.\d{1,8})?)$/.exec(
+    // A comma with three trailing digits could be a thousands separator.
+    row.result.trim().replace(/^(\d+),(\d{1,2})$/, '$1.$2'),
+  );
   const comparator = match ? match[1] || '=' : null;
   if (!match) reasons.push('invalid-result');
   else if (comparator !== '=') reasons.push('bounded-result');

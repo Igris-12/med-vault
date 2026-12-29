@@ -1,0 +1,6 @@
+{
+  "views": ["Library", "Upload", "Review", "Timeline"],
+  "api": "/api/labs",
+  "workers": ["lab-extraction"],
+  "pipeline": "cbc-v2"
+}

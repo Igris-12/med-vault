@@ -1,3 +1,4 @@
+import release from '../release.json' with { type: 'json' };
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
@@ -64,18 +65,25 @@ function lines(tokens: Token[]) {
 function table(source: Source, tokens: Token[], out: Extraction) {
   const groups = lines(tokens);
   if (groups.length === 1 && join(groups[0]) === 'Synthetic report cover') return;
-  const headers = groups.filter((g) => join(g) === 'Test Result Unit Previous Reference');
+  // Require the current result first. Optional prior and range columns are named, never inferred.
+  const headers = groups.filter((g) => g[0].text === 'Test');
   const header = headers[0];
-  const anchors = [48, 218, 300, 392, 488];
+
   if (
     headers.length !== 1 ||
-    header.some((t, i) => Math.abs(t.box[0] - anchors[i]) > 4) ||
+    !/^Test Result Unit( (Previous|Reference)){0,2}$/.test(join(header)) ||
+    new Set(header.map((t) => t.text)).size !== header.length ||
+    header.some((t, i) => i > 0 && t.box[0] - header[i - 1].box[2] < 10) ||
     groups.at(-1) === header
   ) {
     out.unsupported.push({ ...source, reason: tokens.length ? 'unsupported-table' : 'no-text' });
     return;
   }
   const start = groups.indexOf(header);
+  if (groups.length > 250 || start > 20 || tokens.length > 2500) {
+    out.unsupported.push({ ...source, reason: 'table-too-large' });
+    return;
+  }
   const metadata = groups.slice(0, start);
   function field(key: string) {
     const matches = metadata.filter((g) => g[0].text === key);
@@ -97,7 +105,10 @@ function table(source: Source, tokens: Token[], out: Extraction) {
       }
       cells[col].push(token);
     }
-    const [label, result, unit, previous, reference] = cells.map(join);
+    const [label, result, unit] = cells.map(join);
+    const optional = (name: string) => join(cells[header.findIndex((t) => t.text === name)] ?? []);
+    const previous = optional('Previous'),
+      reference = optional('Reference');
     out.rows.push({
       ...source,
       sourceRowId: JSON.stringify([source.ownerId, source.digest, line[0].id]),
@@ -124,7 +135,7 @@ function table(source: Source, tokens: Token[], out: Extraction) {
 export function extract(ownerId: string, documentId: string, bytes: Buffer): Extraction {
   if (!ownerId.trim() || !documentId.trim()) throw new Error('Missing source identity');
   const digest = createHash('sha256').update(bytes).digest('hex');
-  const source = { ownerId, documentId, digest, parserVersion: 'cbc-v1' };
+  const source = { ownerId, documentId, digest, parserVersion: release.pipeline };
   const out: Extraction = { rows: [], unsupported: [] };
   const pdf = spawnSync('pdftotext', ['-tsv', '-r', '72', '-enc', 'UTF-8', '-', '-'], {
     input: bytes,

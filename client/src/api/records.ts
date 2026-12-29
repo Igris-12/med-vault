@@ -59,13 +59,12 @@ export function useDocument(id: string) {
 
 // ─── Upload ────────────────────────────────────────────────────────────────
 export async function uploadFiles(files: File[]): Promise<Array<{ docId: string; filename: string }>> {
-  if (USE_MOCK_DATA) {
+  if (import.meta.env.VITE_USE_MOCK === 'true') {
     // Simulate a 2-second upload delay
     await new Promise((r) => setTimeout(r, 2000));
     return files.map((f, i) => ({ docId: `mock-${Date.now()}-${i}`, filename: f.name }));
   }
   // Use the same live Firebase token as all other API calls (getAuthToken() auto-refreshes)
-  const { getAuthToken } = await import('./base');
   const token = await getAuthToken();
   const formData = new FormData();
   files.forEach((f) => formData.append('files', f));
