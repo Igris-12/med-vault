@@ -1,0 +1,16 @@
+{
+  "splits":{"development":"ABC","tuning":"D","locked":"EF"},
+  "specimen":"whole blood",
+  "rows":[
+    ["01-03",1,"Hb","13.2","g/dL","hemoglobin","=","13.2","g/dL"],
+    ["02-03",2,"Hemoglobin","132","g/L","hemoglobin","=","13.2","g/dL"],
+    ["03-03",1,"HGB","13,5","g/dL","hemoglobin","=","13.5","g/dL"],
+    ["04-03",1,"Hct","0.42","L/L","hematocrit","=","42","%"],
+    ["05-03",2,"Platelet count","205","10^9/L","platelets","=","205","10^9/L"],
+    ["06-03",1,"Hb","134","","missing-unit"],
+    ["07-03",1,"HbA1c","5.4","%","unknown-test"],
+    ["08-03",2,"Hb","<5","g/dL","bounded-result"],
+    ["09-03",1,"PLT","214","10^9/L","platelets","=","214","10^9/L"],
+    ["10-03",1,"Hematocrit","43","%","hematocrit","=","43","%"]
+  ]
+}
